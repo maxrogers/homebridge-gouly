@@ -1,7 +1,7 @@
 {
   "name": "homebridge-gouly",
   "displayName": "Gouly Permanent Lights",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Local HomeKit control of Gouly permanent outdoor lights: on/off, brightness, colour, warm white and your Gouly app patterns, with no cloud.",
   "author": "maxrogers",
   "license": "MIT",
@@ -20,7 +20,7 @@
   "main": "dist/index.js",
   "engines": {
     "homebridge": "^1.8.0 || ^2.0.0",
-    "node": "^20.18.0 || ^22 || ^24"
+    "node": "^20.18.0 || ^22 || ^24 || ^26"
   },
   "keywords": [
     "homebridge-plugin",

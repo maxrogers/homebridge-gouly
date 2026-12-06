@@ -163,3 +163,20 @@ test('sends queued for too long while disconnected are dropped, not replayed', {
     conn.stop();
   }
 });
+
+test('setting the same address while connected keeps the connection', { timeout: 30000 }, async () => {
+  setup();
+  const conn = new GoulyConnection({ id: 'bf0123', key: 'k', host: '10.0.0.8', version: '3.4', log: quiet });
+  try {
+    conn.start();
+    await once(conn, 'connected', 10000);
+    let dropped = false;
+    conn.on('disconnected', () => { dropped = true; });
+    conn.setHost('10.0.0.8');
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(dropped, false);
+    assert.equal(conn.isConnected, true);
+  } finally {
+    conn.stop();
+  }
+});

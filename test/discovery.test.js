@@ -157,3 +157,17 @@ test('key check: a device that does not answer is not confirmed', { timeout: 600
   assert.ok(Date.now() - t < 4000, 'a refused key ends the check at once');
   assert.equal(await confirmController('10.0.0.5', 'bf01', 'k', '3.4', 5000), true);
 });
+
+test('the plugin\'s search does not connect to an address it is already reconnecting to', { timeout: 60000 }, async () => {
+  realEnv();
+  const dev = await fakeDevice('v34');
+  try {
+    const lines = [];
+    const r = await guidedSearch({ hosts: ['127.0.0.1'], port: dev.port, scanTimeoutMs: 500, probeTimeoutSec: 2,
+      key: KEY, hint: '127.0.0.1', skip: '127.0.0.1', stopWhenConfirmed: true, onLine: l => lines.push(l) });
+    assert.deepEqual(r.candidates, [], 'the skipped address was not probed');
+    assert.ok(lines.some(l => /Not connecting to 127\.0\.0\.1/.test(l)), lines.join('\n'));
+  } finally {
+    dev.stop();
+  }
+});

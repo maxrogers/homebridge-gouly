@@ -420,6 +420,12 @@ export interface SearchOptions {
   hint?: string;
   /** The plugin is connected to this controller at this address right now: it is not probed again. */
   connectedHost?: string;
+  /**
+   * An address not to connect to: the plugin is already reconnecting to it, and
+   * these controllers accept very few connections, so probing it as well can make
+   * it refuse the plugin. The rest of the network is still searched.
+   */
+  skip?: string;
   /** Stop as soon as the controller is confirmed (the plugin's automatic search). */
   stopWhenConfirmed?: boolean;
   onLine: (line: string) => void;
@@ -465,15 +471,17 @@ export async function guidedSearch(opts: SearchOptions): Promise<SearchResult> {
   // 1. The saved address and ARP-known Tuya devices, patiently.
   let arp = await readArpTable();
   const first = [...new Set([opts.hint, ...[...arp].filter(([, mac]) => macVendor(mac)).map(([ip]) => ip)])]
-    .filter((ip): ip is string => !!ip && ip !== opts.connectedHost && (!opts.hosts || opts.hosts.includes(ip)));
-  if (opts.hint && opts.hint !== opts.connectedHost) say(`Checking the saved IP ${opts.hint} first.`);
+    .filter((ip): ip is string => !!ip && ip !== opts.connectedHost && ip !== opts.skip
+      && (!opts.hosts || opts.hosts.includes(ip)));
+  if (opts.skip) say(`Not connecting to ${opts.skip}: the plugin is already reconnecting to it.`);
+  else if (opts.hint && opts.hint !== opts.connectedHost) say(`Checking the saved IP ${opts.hint} first.`);
   const firstStates = await sweep(first, { port, timeoutMs: RETRY_TIMEOUT_MS, onOpen });
   if (opts.hint && firstStates.get(opts.hint) && firstStates.get(opts.hint) !== 'open') {
     say(`Nothing answers on the Tuya port at ${opts.hint}.`);
   }
 
   // 2. Everything else on the network; hosts that exist but were slow get a second, longer try.
-  const rest = hosts.filter(ip => !firstStates.has(ip) && ip !== opts.connectedHost);
+  const rest = hosts.filter(ip => !firstStates.has(ip) && ip !== opts.connectedHost && ip !== opts.skip);
   if (opts.stopWhenConfirmed && key) {
     const opened = first.filter(ip => firstStates.get(ip) === 'open');
     const results = await Promise.all(opened.map(ip => probe.wait(ip)));

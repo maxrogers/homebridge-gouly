@@ -228,14 +228,23 @@ export class GoulyAccessory {
     this.discovering = true;
     try {
       const hint = this.conn.currentHost;
+      const recent = this.keyRecentlyWorked();
       this.log.info(afterRejection ? `${this.cfg.name}: checking the network in case the controller moved`
         : hint ? `${this.cfg.name} not answering at ${hint}; searching the network`
           : `Searching the network for ${this.cfg.name}`);
       const { host, candidates } = await guidedSearch({
         id: this.cfg.deviceId, key: this.cfg.localKey, version: this.cfg.protocolVersion ?? '3.4', hint,
         pythonPath: this.cfg.pythonPath, stopWhenConfirmed: true,
+        // When it was working recently it is almost certainly still at its address
+        // (dropped off Wi-Fi), and the bridge is already retrying it there.
+        skip: recent && hint ? hint : undefined,
         onLine: line => { this.log.debug(line); this.diag.event(`search: ${line}`); },
       });
+      if (this.conn.isConnected) {
+        // The bridge reconnected while the search ran: nothing to report.
+        this.diag.event('search: reconnected during the search');
+        return;
+      }
       if (host) {
         this.rediscoverDelay = REDISCOVER_MIN_MS;
         if (host !== hint) {
@@ -245,7 +254,8 @@ export class GoulyAccessory {
         return;
       }
       const since = this.diag.current.lastStateAt;
-      if (!candidates.length && since && Date.now() - new Date(since).getTime() < KEY_TRUSTED_MS) {
+      const elsewhere = candidates.filter(c => c.ip !== hint && c.status !== 'other');
+      if (recent && since && !elsewhere.length) {
         this.log.warn(`${this.cfg.name} is not reachable right now. It was working ${ago(since)}, so it has probably `
           + 'dropped off Wi-Fi; the plugin keeps retrying. If this happens often, check the controller\'s Wi-Fi signal.');
       } else {

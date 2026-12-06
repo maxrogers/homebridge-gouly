@@ -28,7 +28,7 @@
 
 ## Requirements
 
-- Homebridge 1.8 or later (2.x supported), Node.js 20, 22 or 24
+- Homebridge 1.8 or later (2.x supported), Node.js 20, 22, 24 or 26
 - **Python 3** available to Homebridge. The official Homebridge Docker image and the Raspberry Pi image include it. The Tuya library the plugin uses is bundled, so nothing needs to be installed with pip.
 - A Gouly Wi-Fi controller. Tested with the single-output GOULY controller (Tuya protocol 3.4). The 4-output Gouly Pro has experimental support for on/off, brightness and color.
 - The controller's **Device ID** and **Local Key** (see below)

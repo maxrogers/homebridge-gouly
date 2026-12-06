@@ -5,6 +5,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-05
+
+### Fixed
+- Supports Node.js 26 (Homebridge's Docker image now ships it), so the "requires a Node.js
+  version" warning at startup is gone. CI tests Node 20, 22, 24 and 26.
+- The automatic search no longer connects to the controller's own address while the plugin is
+  reconnecting to it, if the key worked within the last day. These controllers accept very few
+  connections, so the extra test connections could make them refuse the plugin. The rest of the
+  network is still searched in case the address changed.
+- A search that found the controller where it already was reconnected a working connection
+  ("Connection lost (host changed)"). The connection is now kept.
+- If the plugin reconnects while a search is running, the search result is no longer logged
+  (it could say "did not accept the Local Key" seconds after a successful connection).
+- A refused session handshake mid-connection is logged as "the controller refused to reopen the
+  session" instead of tinytuya's "Check device key or version".
+
 ## [1.0.5] - 2026-11-15
 
 ### Fixed

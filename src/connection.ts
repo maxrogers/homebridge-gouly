@@ -89,6 +89,7 @@ export class GoulyConnection extends EventEmitter {
 
   /** Point the connection at a (new) address and reconnect. */
   setHost(host: string): void {
+    if (host === this.host && this.connected) return; // nothing changed: keep the working connection
     this.host = host;
     if (this.proc) this.write(this.proc, { cmd: 'host', host });
     else if (!this.stopped) this.spawnBridge();
@@ -177,7 +178,10 @@ export class GoulyConnection extends EventEmitter {
         this.emit('connected', { host: String(msg.host), protocol: String(msg.version ?? this.opts.version) });
         break;
       case 'disconnected':
-        this.opts.log.warn(`Connection lost (${msg.reason}); reconnecting`);
+        // tinytuya reports a refused session handshake as "Check device key or version".
+        // Here the key just worked, so say what happened instead.
+        this.opts.log.warn(`Connection lost (${/key or version/i.test(String(msg.reason))
+          ? 'the controller refused to reopen the session' : msg.reason}); reconnecting`);
         this.setDisconnected(String(msg.reason));
         break;
       case 'unreachable':
